@@ -78,10 +78,13 @@ final class EngineManager {
     /// A newer D3DMetal the user imported from Apple, layered over the GPTK engine.
     private(set) var d3dmetalImport: D3DMetalImport?
 
+    /// File name endings of Gcenx's Wine archives: current name first, then the pre-rename one.
+    static let wineAssetSuffixes = ["-macos-x64.tar.xz", "-osx64.tar.xz"]
+
     /// Known-good fallback if the GitHub API is unreachable or rate limited.
     static let fallbackEngine = EngineRelease(
         id: "wine-staging-11.18", name: "Wine Staging 11.18", version: "11.18", flavor: "staging",
-        url: URL(string: "https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.18/wine-staging-11.18-osx64.tar.xz")!,
+        url: URL(string: "https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.18/wine-staging-11.18-macos-x64.tar.xz")!,
         sizeBytes: 193_105_336)
 
     init() {
@@ -128,7 +131,8 @@ final class EngineManager {
             let releases = try JSONDecoder.iso.decode([GitHubRelease].self, from: data)
             available = releases.flatMap { r in
                 r.assets.compactMap { a -> EngineRelease? in
-                    guard a.name.hasSuffix("-osx64.tar.xz") else { return nil }
+                    // Gcenx renamed the assets from "-osx64" to "-macos-x64" (also on older releases).
+                    guard Self.wineAssetSuffixes.contains(where: { a.name.hasSuffix($0) }) else { return nil }
                     guard let flavor = ["staging", "devel", "stable"].first(where: { a.name.hasPrefix("wine-\($0)") }) else {
                         return nil
                     }
